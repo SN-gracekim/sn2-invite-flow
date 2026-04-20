@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SN 2.0 — Invite Flow</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0d12;--s1:#13151d;--s2:#1a1d28;--s3:#22263a;--s4:#2a2f48;
+  --b1:rgba(255,255,255,.07);--b2:rgba(255,255,255,.12);--b3:rgba(255,255,255,.2);
+  --tx:#eceef5;--muted:#6b6f8a;--subtle:#3a3f5c;
+  --acc:#6c63ff;--acc2:#8b84ff;--acc-bg:rgba(108,99,255,.12);--acc-bd:rgba(108,99,255,.3);
+  --grn:#22d37a;--grn-bg:rgba(34,211,122,.1);--grn-bd:rgba(34,211,122,.25);
+  --amb:#f5a623;--amb-bg:rgba(245,166,35,.1);--amb-bd:rgba(245,166,35,.25);
+  --red:#f56060;--red-bg:rgba(245,96,96,.1);--red-bd:rgba(245,96,96,.25);
+  --r:8px;--rl:12px;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);font-size:13px;line-height:1.5;min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 20px;gap:12px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;flex-shrink:0}
+.logo-mark{width:24px;height:24px;background:var(--acc);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.tb-mid{flex:1;display:flex;align-items:center;gap:8px;padding:0 12px}
+.camp-chip{background:var(--s2);border:1px solid var(--b2);border-radius:6px;padding:4px 10px;font-size:11.5px;display:flex;align-items:center;gap:6px}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--grn);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* STAGES */
+.stages{background:var(--s1);border-bottom:1px solid var(--b1);padding:0 20px;display:flex;overflow-x:auto}
+.stab{display:flex;align-items:center;gap:7px;padding:12px 14px;cursor:pointer;border-bottom:2px solid transparent;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;transition:all .15s;margin-bottom:-1px}
+.stab:hover{color:var(--tx)}
+.stab.active{color:var(--tx);border-bottom-color:var(--acc)}
+.stab.done{color:var(--grn)}
+.stab.done .snum{background:var(--grn);color:#0b0d12;border-color:var(--grn)}
+.stab.active .snum{background:var(--acc);color:#fff;border-color:var(--acc)}
+.snum{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);flex-shrink:0}
+.sarr{color:var(--subtle);font-size:10px;align-self:center;padding:0 4px}
+
+/* MAIN */
+.main{padding:20px;max-width:1120px;margin:0 auto}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:12.5px;font-weight:500;cursor:pointer;border:none;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+.btn-pri{background:var(--acc);color:#fff}.btn-pri:hover{background:var(--acc2)}
+.btn-ghost{background:var(--s2);color:var(--tx);border:1px solid var(--b2)}.btn-ghost:hover{background:var(--s3)}
+.btn-grn{background:var(--grn-bg);color:var(--grn);border:1px solid var(--grn-bd)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.btn-sm{padding:5px 10px;font-size:11.5px}.btn-xs{padding:3px 8px;font-size:11px}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:14px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:600}
+
+/* GRID */
+.col2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.col-main{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+
+/* FORM */
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:4px}
+.hint{font-size:10px;color:var(--acc);margin-left:4px}
+.fi{width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:var(--r);padding:7px 10px;font-size:12.5px;color:var(--tx);font-family:var(--font);outline:none;transition:border .15s}
+.fi:focus{border-color:var(--acc)}
+.fi::placeholder{color:var(--subtle)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-grn{background:var(--grn-bg);color:var(--grn);border:1px solid var(--grn-bd)}
+.b-amb{background:var(--amb-bg);color:var(--amb);border:1px solid var(--amb-bd)}
+.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.b-acc{background:var(--acc-bg);color:var(--acc2);border:1px solid var(--acc-bd)}
+.b-gray{background:var(--s2);color:var(--muted);border:1px solid var(--b2)}
+.ai-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;background:var(--acc-bg);color:var(--acc2);border:1px solid var(--acc-bd);font-family:var(--mono)}
+
+/* INFO BOXES */
+.info-box{background:var(--acc-bg);border:1px solid var(--acc-bd);border-radius:var(--r);padding:10px 13px;font-size:12px;color:var(--acc2);margin-bottom:12px;line-height:1.6}
+.warn-box{background:var(--amb-bg);border:1px solid var(--amb-bd);border-radius:var(--r);padding:10px 13px;font-size:12px;color:var(--amb);margin-bottom:12px}
+.success-box{background:var(--grn-bg);border:1px solid var(--grn-bd);border-radius:var(--r);padding:10px 13px;font-size:12px;color:var(--grn);margin-bottom:12px}
+
+/* TOGGLE */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b1)}
+.tog-row:last-child{border-bottom:none}
+.tog-info .tl{font-size:12.5px;font-weight:500}
+.tog-info .ts{font-size:11px;color:var(--muted);margin-top:1px}
+.tog{width:34px;height:19px;background:var(--s3);border-radius:10px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--acc)}
+.tog-thumb{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog.on .tog-thumb{transform:translateX(15px)}
+
+/* CREATOR CARDS */
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:12px}
+.cc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:12px;cursor:pointer;transition:all .15s;position:relative}
+.cc:hover{border-color:var(--b2)}
+.cc.sel{border-color:var(--acc);background:rgba(108,99,255,.06)}
+.cc.sel::after{content:'✓';position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.cc.invited{border-color:var(--grn-bd);opacity:.65;cursor:default}
+.cc-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.score-bar{height:3px;background:var(--s3);border-radius:2px;overflow:hidden;margin-top:6px}
+.score-fill{height:100%;border-radius:2px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{padding:7px 10px;text-align:left;font-size:11px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--b1);white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--b1);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.015)}
+
+/* ═══ AUTOMATION DASHBOARD ═══ */
+.auto-hero{background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(34,211,122,.08));border:1px solid var(--acc-bd);border-radius:14px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.auto-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,rgba(108,99,255,.08),transparent 60%);pointer-events:none}
+.hero-title{font-size:17px;font-weight:600;margin-bottom:4px}
+.hero-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+
+.big-progress{margin-bottom:16px}
+.big-nums{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.big-opted{font-size:42px;font-weight:700;line-height:1;color:var(--grn)}
+.big-slash{font-size:24px;color:var(--muted)}
+.big-needed{font-size:24px;font-weight:600;color:var(--muted)}
+.big-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.prog-track{height:10px;background:var(--s3);border-radius:5px;overflow:hidden;margin-bottom:6px;position:relative}
+.prog-fill{height:100%;border-radius:5px;transition:width .6s ease;background:linear-gradient(90deg,var(--acc),var(--grn))}
+.prog-markers{display:flex;justify-content:space-between;font-size:10px;color:var(--subtle);font-family:var(--mono)}
+
+.status-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat-mini{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:10px 12px}
+.stat-mini .sv{font-size:22px;font-weight:700;font-family:var(--mono)}
+.stat-mini .sl{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
+
+/* LOOP STATUS PANEL */
+.loop-panel{background:var(--s1);border:1px solid var(--b1);border-radius:var(--rl);padding:14px;margin-bottom:16px}
+.loop-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.loop-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.loop-dot{width:8px;height:8px;border-radius:50%}
+.loop-dot.running{background:var(--acc);animation:blink .8s infinite}
+.loop-dot.waiting{background:var(--amb)}
+.loop-dot.done{background:var(--grn)}
+.loop-dot.paused{background:var(--muted)}
+
+.loop-steps{display:flex;flex-direction:column;gap:0}
+.loop-step{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--b1);position:relative}
+.loop-step:last-child{border-bottom:none}
+.step-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px}
+.si-done{background:var(--grn-bg);color:var(--grn)}
+.si-active{background:var(--acc-bg);color:var(--acc2);animation:pulse-bg 1.5s infinite}
+@keyframes pulse-bg{0%,100%{background:var(--acc-bg)}50%{background:rgba(108,99,255,.22)}}
+.si-idle{background:var(--s2);color:var(--muted)}
+.step-body .sb-title{font-size:12.5px;font-weight:500}
+.step-body .sb-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.step-batch{font-size:10px;font-family:var(--mono);color:var(--acc2);background:var(--acc-bg);padding:1px 5px;border-radius:3px;margin-left:5px}
+
+/* ACTIVITY LOG */
+.log-box{background:var(--s2);border-radius:var(--r);padding:10px 12px;font-size:11.5px;font-family:var(--mono);max-height:180px;overflow-y:auto;line-height:1.9}
+.log-line{display:flex;gap:8px}
+.log-ts{color:var(--subtle);min-width:55px;flex-shrink:0}
+.log-grn{color:var(--grn)}
+.log-amb{color:var(--amb)}
+.log-acc{color:var(--acc2)}
+.log-muted{color:var(--muted)}
+
+/* BATCH CARDS */
+.batch-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:10px 13px;margin-bottom:8px}
+.batch-card.active-batch{border-color:var(--acc-bd)}
+.batch-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.batch-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+.batch-prog{height:4px;background:var(--s3);border-radius:2px;overflow:hidden}
+.batch-fill{height:100%;border-radius:2px}
+
+/* CHECKLIST */
+.ck-item{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid var(--b1)}
+.ck-item:last-child{border-bottom:none}
+.ck-icon{width:17px;height:17px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;margin-top:2px}
+.ck-pass{background:var(--grn-bg);color:var(--grn)}
+.ck-fail{background:var(--red-bg);color:var(--red)}
+.ck-warn{background:var(--amb-bg);color:var(--amb)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.hidden{display:none}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:14px;width:100%;max-width:540px;max-height:85vh;overflow-y:auto}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--b1)}
+.modal-title{font-size:15px;font-weight:600}
+.modal-x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;line-height:1}
+.modal-bd{padding:18px}
+.modal-ft{padding:12px 18px;border-top:1px solid var(--b1);display:flex;gap:8px;justify-content:flex-end}
+
+/* SPIN */
+.spin{width:12px;height:12px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spinning .7s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spinning{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:9px 14px;font-size:12.5px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:tIn .25s ease;min-width:200px;max-width:290px}
+.toast.t-grn{border-color:var(--grn-bd)}.toast.t-amb{border-color:var(--amb-bd)}.toast.t-red{border-color:var(--red-bd)}
+@keyframes tIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.row{display:flex;align-items:center;gap:8px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.footer-bar{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--b1);margin-top:12px}
+.divider{height:1px;background:var(--b1);margin:12px 0}
+.email-box{background:var(--s2);border:1px solid var(--b2);border-radius:var(--r);padding:13px;font-size:12.5px;line-height:1.7}
+.ep-field{margin-bottom:4px;font-size:11.5px;color:var(--muted)}
+.ep-field span{color:var(--tx)}
+.ep-body{border-top:1px solid var(--b1);padding-top:9px;margin-top:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><div class="logo-mark">SN</div><span>Social Native <span style="color:var(--muted);font-weight:400">2.0</span></span></div>
+  <div class="tb-mid">
+    <div class="camp-chip"><span class="dot-live"></span><span id="chip-name">New Campaign</span></div>
+    <span class="badge b-acc">Invite Flow</span>
+    <span id="chip-meta" style="font-size:11.5px;color:var(--muted)"></span>
+  </div>
+  <div class="row">
+    <button class="btn btn-ghost btn-sm" onclick="openModal('m-settings')">⚙ Settings</button>
+    <button class="btn btn-ghost btn-sm" onclick="toast('Saved','grn')">💾 Save</button>
+  </div>
+</div>
+
+<!-- STAGES -->
+<div class="stages">
+  <div class="stab active" id="tab-1" onclick="navStage(1)"><div class="snum" id="sn1">1</div>Campaign Setup</div>
+  <div class="sarr">›</div>
+  <div class="stab" id="tab-2" onclick="navStage(2)"><div class="snum" id="sn2">2</div>Launch Automation</div>
+  <div class="sarr">›</div>
+  <div class="stab" id="tab-3" onclick="navStage(3)"><div class="snum" id="sn3">3</div>Live Dashboard</div>
+  <div class="sarr">›</div>
+  <div class="stab" id="tab-4" onclick="navStage(4)"><div class="snum" id="sn4">4</div>Brand Approval</div>
+  <div class="sarr">›</div>
+  <div class="stab" id="tab-5" onclick="navStage(5)"><div class="snum" id="sn5">5</div>Onboard</div>
+</div>
+
+<div class="main">
+
+<!-- ══════════ STAGE 1: CAMPAIGN SETUP ══════════ -->
+<div class="page active" id="page-1">
+  <div class="row-between" style="margin-bottom:18px">
+    <div><div style="font-size:18px;font-weight:600;margin-bottom:2px">Campaign Setup</div><div style="font-size:12px;color:var(--muted)">Configure before launching the automated invite loop</div></div>
+  </div>
+  <div class="col-main">
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Campaign details</span></div>
+        <div class="col2">
+          <div class="fg"><label>Campaign name</label><input class="fi" id="c-name" placeholder="e.g. Spring Glow Collection" oninput="updateChip();validateS1()"></div>
+          <div class="fg"><label>Brand</label><input class="fi" id="c-brand" placeholder="e.g. Revlon" oninput="updateChip();validateS1()"></div>
+        </div>
+        <div class="col2">
+          <div class="fg"><label>Total budget (CPCC)</label><input class="fi" id="c-budget" type="number" placeholder="12000" oninput="calcBudget()"></div>
+          <div class="fg"><label>Creators needed <span class="hint">target opt-ins</span></label><input class="fi" id="c-needed" type="number" placeholder="8" value="8" oninput="calcBudget()"></div>
+        </div>
+        <div class="col2">
+          <div class="fg"><label>Min payout <span class="hint">auto</span></label><input class="fi" id="c-min" readonly placeholder="—"></div>
+          <div class="fg"><label>Max payout <span class="hint">auto</span></label><input class="fi" id="c-max" readonly placeholder="—"></div>
+        </div>
+        <div class="col2">
+          <div class="fg"><label>Internal creator budget <span class="hint">18% CPCC</span></label><input class="fi" id="c-icb" readonly placeholder="—"></div>
+          <div class="fg"><label>Targeting / niche</label><input class="fi" id="c-targeting" placeholder="e.g. Beauty · Female · 18–35" oninput="validateS1()"></div>
+        </div>
+        <div class="fg"><label>Product</label><input class="fi" id="c-product" placeholder="e.g. Revlon Spring Glow Blush Collection"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Timeline <span class="hint">auto-populates everywhere</span></span></div>
+        <div class="col2">
+          <div class="fg"><label>Content submit deadline</label><input class="fi" type="date" id="c-submit" oninput="validateS1()"></div>
+          <div class="fg"><label>Content go-live date</label><input class="fi" type="date" id="c-golive" oninput="validateS1()"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Automation settings</span></div>
+        <div class="col2">
+          <div class="fg"><label>Batch size <span class="hint">invites per wave</span></label><input class="fi" id="c-batch" type="number" value="10" min="1" max="50"></div>
+          <div class="fg"><label>Wait between batches</label>
+            <select class="fi" id="c-wait"><option value="5">5 seconds (demo)</option><option value="30">30 seconds</option><option value="300">5 minutes</option><option value="3600">1 hour</option><option value="86400">24 hours</option></select>
+          </div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Auto-nudge non-responders</div><div class="ts">AI sends follow-up after 24h of no response</div></div>
+          <div class="tog on" id="tog-nudge" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Stop when target reached</div><div class="ts">Pause loop once opt-in count = creators needed</div></div>
+          <div class="tog on" id="tog-stop" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">CC: nancy@socialnative.com</div><div class="ts">Required on all creator emails</div></div>
+          <div class="tog on"><div class="tog-thumb"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-title">Platform settings</span></div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Count video views as engagements</div><div class="ts">Required for video-first campaigns</div></div>
+          <div class="tog on" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Send automated brand emails</div><div class="ts">Approval requests, status updates</div></div>
+          <div class="tog on" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Send automated creator emails</div><div class="ts">Invites, nudges, deadline reminders</div></div>
+          <div class="tog on" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row">
+          <div class="tog-info"><div class="tl">Is SaaS campaign</div><div class="ts">B2B / software product</div></div>
+          <div class="tog" onclick="this.classList.toggle('on')"><div class="tog-thumb"></div></div>
+        </div>
+        <div class="tog-row" style="border-bottom:none">
+          <div class="tog-info"><div class="tl">Max extension days</div><div class="ts">Must be 0 unless approved by manager</div></div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input class="fi" id="c-ext" type="number" value="0" min="0" style="width:64px;padding:5px 8px;text-align:center" oninput="validateS1()">
+            <span id="ext-badge" class="badge b-grn" style="font-size:10px">✓ 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Pre-launch QA</span><span id="qa-badge" class="badge b-amb">Incomplete</span></div>
+        <div id="qa-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Budget calculator</span></div>
+        <div id="budget-display" style="font-size:12px;color:var(--muted)">Enter budget + creator count above.</div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-title">Smart Question</span><span class="ai-pill">AI</span></div>
+        <div id="sq-display" style="font-size:12px;color:var(--muted);margin-bottom:10px">Click detect to generate.</div>
+        <button class="btn btn-ghost btn-sm" id="btn-sq" onclick="detectSQ()"><span id="sq-lbl">✦ AI Detect</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bar">
+    <span id="s1-val" style="font-size:12px;color:var(--muted)"></span>
+    <button class="btn btn-pri" id="s1-next" onclick="navStage(2)" disabled>Configure Creator Pool →</button>
+  </div>
+</div>
+
+<!-- ══════════ STAGE 2: LAUNCH AUTOMATION ══════════ -->
+<div class="page" id="page-2">
+  <div class="row-between" style="margin-bottom:18px">
+    <div><div style="font-size:18px;font-weight:600;margin-bottom:2px">Launch Automation</div><div style="font-size:12px;color:var(--muted)">Select your creator pool — the system will batch-invite and loop until target is met</div></div>
+    <div class="row">
+      <button class="btn btn-ghost btn-sm" onclick="openModal('m-add-creator')">+ Add manually</button>
+      <button class="btn btn-ghost btn-sm" id="btn-score" onclick="runAIScore()"><span id="score-lbl">✦ AI Score creators</span></button>
+    </div>
+  </div>
+
+  <div class="col-main">
+    <div>
+      <div class="info-box" id="score-banner" style="display:none"></div>
+
+      <!-- Creator pool filters -->
+      <div class="card" style="padding:10px;margin-bottom:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input class="fi" placeholder="Search…" style="max-width:180px;padding:5px 9px" id="c-search" oninput="renderPool()">
+          <select class="fi" style="max-width:120px;padding:5px 9px" id="tier-f" onchange="renderPool()">
+            <option value="">All tiers</option><option>Nano</option><option>Micro</option><option>Mid</option>
+          </select>
+          <button class="btn btn-ghost btn-xs" onclick="CREATORS.forEach(c=>POOL.add(c.id));renderPool()">Select all</button>
+          <button class="btn btn-ghost btn-xs" onclick="POOL.clear();renderPool()">Clear</button>
+          <span id="pool-count-badge" class="badge b-acc" style="margin-left:4px">0 in pool</span>
+        </div>
+      </div>
+
+      <div class="cc-grid" id="creator-grid"></div>
+
+      <!-- Pool queue visualization -->
+      <div class="card" style="margin-bottom:10px">
+        <div class="card-hd"><span class="card-title">Invite queue preview</span><span class="badge b-gray" id="queue-total">0 creators</span></div>
+        <div id="queue-preview" style="font-size:12px;color:var(--muted)">Select creators above to build your queue.</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Campaign target</span></div>
+        <div style="font-size:12.5px">
+          <div class="row-between" style="padding:5px 0;border-bottom:1px solid var(--b1)"><span style="color:var(--muted)">Opt-ins needed</span><span id="s2-needed" style="font-family:var(--mono);font-weight:600;color:var(--grn)">—</span></div>
+          <div class="row-between" style="padding:5px 0;border-bottom:1px solid var(--b1)"><span style="color:var(--muted)">Batch size</span><span id="s2-batch" style="font-family:var(--mono)">—</span></div>
+          <div class="row-between" style="padding:5px 0;border-bottom:1px solid var(--b1)"><span style="color:var(--muted)">Payout range</span><span id="s2-payout" style="font-family:var(--mono)">—</span></div>
+          <div class="row-between" style="padding:5px 0"><span style="color:var(--muted)">Targeting</span><span id="s2-targeting" style="font-size:11px;text-align:right;max-width:140px">—</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">How the loop works</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">
+          1. System sends Batch 1 invites<br>
+          2. Waits for responses<br>
+          3. If opt-ins &lt; target → <span style="color:var(--acc2)">send next batch</span><br>
+          4. Loop continues until target met<br>
+          5. Excess opt-ins held in queue<br>
+          6. You approve; loop stops ✓
+        </div>
+      </div>
+      <div class="card" id="s2-warn-card" style="display:none">
+        <div id="s2-warn"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <button class="btn btn-ghost" onclick="navStage(1)">← Back</button>
+    <div class="row">
+      <span id="s2-val" style="font-size:12px;color:var(--muted)"></span>
+      <button class="btn btn-pri" id="s2-launch" onclick="launchLoop()" disabled>🚀 Launch Automated Invite Loop</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ STAGE 3: LIVE DASHBOARD ══════════ -->
+<div class="page" id="page-3">
+  <!-- Hero progress -->
+  <div class="auto-hero">
+    <div class="row-between" style="margin-bottom:8px">
+      <div>
+        <div class="hero-title">Invite Loop — <span id="d-camp-name">Campaign</span></div>
+        <div class="hero-sub">Automated invites running until <span id="d-needed">8</span> creators opt in</div>
+      </div>
+      <div class="row">
+        <span class="ai-pill" id="loop-pill"><span class="spin" style="border-top-color:var(--acc2)"></span>&nbsp;Running</span>
+        <button class="btn btn-ghost btn-sm" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn btn-ghost btn-sm" onclick="simOptIn()">⚡ Simulate opt-in</button>
+      </div>
+    </div>
+    <div class="big-progress">
+      <div class="big-nums"><span class="big-opted" id="d-opted">0</span><span class="big-slash">/</span><span class="big-needed" id="d-needed2">8</span></div>
+      <div class="big-label">creators opted in</div>
+      <div class="prog-track"><div class="prog-fill" id="d-prog-fill" style="width:0%"></div></div>
+      <div class="prog-markers"><span>0</span><span id="pm-mid"></span><span id="pm-end"></span></div>
+    </div>
+    <div class="status-row">
+      <div class="stat-mini"><div class="sv" id="d-invited" style="color:var(--acc2)">0</div><div class="sl">Invited</div></div>
+      <div class="stat-mini"><div class="sv" id="d-accepted" style="color:var(--grn)">0</div><div class="sl">Opted In</div></div>
+      <div class="stat-mini"><div class="sv" id="d-pending" style="color:var(--amb)">0</div><div class="sl">Pending</div></div>
+      <div class="stat-mini"><div class="sv" id="d-declined" style="color:var(--red)">0</div><div class="sl">Declined</div></div>
+    </div>
+  </div>
+
+  <div class="col-main">
+    <div>
+      <!-- Loop status -->
+      <div class="loop-panel">
+        <div class="loop-header">
+          <div class="loop-status">
+            <div class="loop-dot running" id="loop-dot"></div>
+            <span id="loop-status-text">Automation running</span>
+          </div>
+          <span class="badge b-acc" id="loop-batch-badge">Batch 1</span>
+        </div>
+        <div class="loop-steps" id="loop-steps"></div>
+      </div>
+
+      <!-- Batch history -->
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Batch history</span><span id="batch-count-badge" class="badge b-gray">0 batches</span></div>
+        <div id="batch-history"></div>
+      </div>
+
+      <!-- Creator table -->
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">All invites</span>
+          <div class="row">
+            <select class="fi" style="padding:4px 8px;font-size:11.5px;width:auto" id="tbl-filter" onchange="renderTable()">
+              <option value="">All</option><option>pending</option><option>accepted</option><option>declined</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Creator</th><th>Batch</th><th>Score</th><th>Invited</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invite-tbody"></tbody></table></div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Activity log -->
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Activity log</span><button class="btn btn-ghost btn-xs" onclick="document.getElementById('activity-log').innerHTML=''">Clear</button></div>
+        <div class="log-box" id="activity-log"><div class="log-line"><span class="log-ts">—</span><span class="log-muted">Waiting to launch…</span></div></div>
+      </div>
+
+      <!-- Loop config -->
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Loop config</span></div>
+        <div id="loop-config-display" style="font-size:12px"></div>
+      </div>
+
+      <!-- Next action -->
+      <div class="card" id="next-action-card">
+        <div class="card-hd"><span class="card-title">Next action</span></div>
+        <div id="next-action-body" style="font-size:12px;color:var(--muted)">Waiting…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <div></div>
+    <button class="btn btn-pri" id="s3-next" onclick="navStage(4)" disabled>Submit for brand approval →</button>
+  </div>
+</div>
+
+<!-- ══════════ STAGE 4: BRAND APPROVAL ══════════ -->
+<div class="page" id="page-4">
+  <div class="row-between" style="margin-bottom:18px">
+    <div><div style="font-size:18px;font-weight:600;margin-bottom:2px">Brand Approval</div><div style="font-size:12px;color:var(--muted)">Client reviews opted-in creators · Hard budget cap enforced at <span id="s4-cap-num">8</span></div></div>
+    <button class="btn btn-ghost btn-sm" onclick="simApproval()">⚡ Simulate approval</button>
+  </div>
+
+  <div id="s4-cap-banner" class="warn-box" style="display:none">⚠ Budget cap reached — cannot approve more creators.</div>
+
+  <div class="col2" style="margin-bottom:14px">
+    <div class="stat-mini card"><div class="sv" id="s4-pending" style="color:var(--amb)">—</div><div class="sl">Awaiting approval</div></div>
+    <div class="stat-mini card"><div class="sv" id="s4-approved" style="color:var(--grn)">0</div><div class="sl">Approved / <span id="s4-target">8</span> needed</div></div>
+  </div>
+
+  <div class="prog-track" style="height:7px;margin-bottom:16px">
+    <div class="prog-fill" id="s4-prog" style="width:0%;background:var(--acc)"></div>
+  </div>
+
+  <div id="s4-list"></div>
+
+  <div class="footer-bar">
+    <button class="btn btn-ghost" onclick="navStage(3)">← Back</button>
+    <div class="row">
+      <span id="s4-val" style="font-size:12px;color:var(--muted)"></span>
+      <button class="btn btn-pri" id="s4-next" onclick="navStage(5)" disabled>Begin onboarding →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ STAGE 5: ONBOARD ══════════ -->
+<div class="page" id="page-5">
+  <div class="row-between" style="margin-bottom:18px">
+    <div><div style="font-size:18px;font-weight:600;margin-bottom:2px">Onboard Creators</div><div style="font-size:12px;color:var(--muted)">AI-drafted welcome emails · CC: nancy@socialnative.com + platform-generated creator email</div></div>
+    <button class="btn btn-grn" onclick="sendAllOB()">Send all welcome emails</button>
+  </div>
+
+  <div id="s5-success" class="success-box" style="display:none">🎉 All welcome emails sent! AI will monitor submissions and send deadline reminders at D-3.</div>
+
+  <div class="col-main">
+    <div id="s5-list"></div>
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><span class="card-title">Onboarding checklist</span></div>
+        <div id="s5-checklist"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-title">What happens next</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">1. Welcome emails sent<br>2. AI monitors submissions<br>3. Reminders sent at D-3<br>4. Submissions → AI review queue<br>5. You confirm AI decisions</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar" style="justify-content:flex-end">
+    <button class="btn btn-pri" id="s5-complete" onclick="completeCampaign()" disabled>✓ Complete → Content Review</button>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<!-- MODALS -->
+<div id="m-settings" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-hd"><span class="modal-title">Campaign settings</span><button class="modal-x" onclick="closeModal('m-settings')">×</button></div>
+    <div class="modal-bd">
+      <div class="col2"><div class="fg"><label>Name</label><input class="fi" id="ms-name"></div><div class="fg"><label>Brand</label><input class="fi" id="ms-brand"></div></div>
+      <div class="col2"><div class="fg"><label>Budget</label><input class="fi" id="ms-budget" type="number"></div><div class="fg"><label>Creators needed</label><input class="fi" id="ms-needed" type="number"></div></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal('m-settings')">Cancel</button><button class="btn btn-pri" onclick="applySettings()">Save</button></div>
+  </div>
+</div>
+
+<div id="m-add-creator" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-hd"><span class="modal-title">Add creator manually</span><button class="modal-x" onclick="closeModal('m-add-creator')">×</button></div>
+    <div class="modal-bd">
+      <div class="col2"><div class="fg"><label>Handle</label><input class="fi" id="mc-h" placeholder="@handle"></div><div class="fg"><label>Platform</label><select class="fi" id="mc-p"><option>Instagram</option><option>TikTok</option></select></div></div>
+      <div class="col2"><div class="fg"><label>Followers</label><input class="fi" id="mc-f" placeholder="e.g. 45000"></div><div class="fg"><label>Niche</label><input class="fi" id="mc-n" placeholder="e.g. Beauty"></div></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal('m-add-creator')">Cancel</button><button class="btn btn-pri" onclick="addCreator()">Add</button></div>
+  </div>
+</div>
+
+<div id="m-ob-email" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-hd"><span class="modal-title" id="ob-title">Welcome email</span><button class="modal-x" onclick="closeModal('m-ob-email')">×</button></div>
+    <div class="modal-bd">
+      <div class="info-box">CC: nancy@socialnative.com AND platform-generated creator email — both required.</div>
+      <div class="email-box">
+        <div class="ep-field">CC: <span>nancy@socialnative.com, [platform-generated creator email]</span></div>
+        <div class="ep-field">Subject: <span>🎉 You're in! <span id="ob-subj">Campaign</span> — Next Steps</span></div>
+        <div class="ep-body" id="ob-body">Generating…</div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" id="ob-regen" onclick="regenOB()"><span id="ob-regen-lbl">✦ Regenerate</span></button>
+      <button class="btn btn-pri" onclick="sendOB()">Send email</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+// ═══════════════════════════
+// CAMPAIGN STATE
+// ═══════════════════════════
+const C = {name:'',brand:'',budget:0,needed:8,icb:0,minP:0,maxP:0,submit:'',golive:'',targeting:'',product:'',batchSize:10,waitSec:5};
+
+// ═══════════════════════════
+// CREATOR POOL
+// ═══════════════════════════
+let CREATORS = [
+  {id:1,handle:'@skincarejourneyanna',followers:'42K',fN:42000,eng:'5.8%',platform:'Instagram',tier:'Micro',niche:'Skincare · Lifestyle',score:94,col:['#1a2030','#8b84ff']},
+  {id:2,handle:'@glowwithgrace',followers:'28K',fN:28000,eng:'7.2%',platform:'Instagram',tier:'Micro',niche:'Beauty · Wellness',score:91,col:['#1a2a1f','#22d37a']},
+  {id:3,handle:'@acne.diaries',followers:'19K',fN:19000,eng:'9.1%',platform:'TikTok',tier:'Micro',niche:'Skincare · Acne',score:88,col:['#2a1a1a','#f5a623']},
+  {id:4,handle:'@cleanbeautyclub',followers:'61K',fN:61000,eng:'3.9%',platform:'Instagram',tier:'Micro',niche:'Clean Beauty',score:82,col:['#1a1a2a','#4ab6ff']},
+  {id:5,handle:'@dewy.days',followers:'33K',fN:33000,eng:'6.4%',platform:'TikTok',tier:'Micro',niche:'Skincare · Routine',score:79,col:['#2a2020','#f56060']},
+  {id:6,handle:'@makeupby.mia',followers:'55K',fN:55000,eng:'4.2%',platform:'Instagram',tier:'Micro',niche:'Makeup · Tutorials',score:74,col:['#201a2a','#c084fc']},
+  {id:7,handle:'@freshlyfaced',followers:'8K',fN:8000,eng:'11.2%',platform:'TikTok',tier:'Nano',niche:'Skincare · Nano',score:71,col:['#1a2820','#34d399']},
+  {id:8,handle:'@theglowguru',followers:'47K',fN:47000,eng:'4.7%',platform:'Instagram',tier:'Micro',niche:'Beauty · Lifestyle',score:68,col:['#2a1f15','#fb923c']},
+  {id:9,handle:'@beautyroutines',followers:'120K',fN:120000,eng:'2.8%',platform:'Instagram',tier:'Mid',niche:'Beauty · Daily',score:62,col:['#1f2030','#60a5fa']},
+  {id:10,handle:'@skinscience',followers:'15K',fN:15000,eng:'8.9%',platform:'TikTok',tier:'Micro',niche:'Skincare · Educational',score:77,col:['#1a2525','#2dd4bf']},
+  {id:11,handle:'@rosegoldvibes',followers:'38K',fN:38000,eng:'5.3%',platform:'Instagram',tier:'Micro',niche:'Lifestyle · Beauty',score:65,col:['#2a1f20','#fb7185']},
+  {id:12,handle:'@nailsandglow',followers:'22K',fN:22000,eng:'6.1%',platform:'TikTok',tier:'Micro',niche:'Nails · Beauty',score:58,col:['#1f1a2a','#a78bfa']},
+  {id:13,handle:'@sunscreenclub',followers:'11K',fN:11000,eng:'8.3%',platform:'Instagram',tier:'Micro',niche:'Skincare · SPF',score:73,col:['#1a2020','#5eead4']},
+  {id:14,handle:'@grwm.daily',followers:'29K',fN:29000,eng:'7.0%',platform:'TikTok',tier:'Micro',niche:'Get Ready With Me',score:69,col:['#201a1a','#fca5a5']},
+  {id:15,handle:'@skinminimalist',followers:'16K',fN:16000,eng:'9.5%',platform:'Instagram',tier:'Micro',niche:'Minimalist Skincare',score:76,col:['#1a1e2a','#93c5fd']},
+  {id:16,handle:'@glasskingoals',followers:'24K',fN:24000,eng:'6.8%',platform:'Instagram',tier:'Micro',niche:'Glass Skin · K-Beauty',score:85,col:['#1a2a28','#67e8f9']},
+  {id:17,handle:'@thetextureclub',followers:'31K',fN:31000,eng:'5.5%',platform:'TikTok',tier:'Micro',niche:'Texture · Skincare',score:80,col:['#28201a','#fdba74']},
+  {id:18,handle:'@beautyonfleek',followers:'52K',fN:52000,eng:'4.1%',platform:'Instagram',tier:'Micro',niche:'Beauty · Trends',score:72,col:['#201828','#d8b4fe']},
+  {id:19,handle:'@spfeveryday',followers:'13K',fN:13000,eng:'10.2%',platform:'TikTok',tier:'Micro',niche:'SPF · Sun Care',score:83,col:['#1a2820','#86efac']},
+  {id:20,handle:'@blushobsessed',followers:'45K',fN:45000,eng:'4.9%',platform:'Instagram',tier:'Micro',niche:'Blush · Color Cosmetics',score:88,col:['#2a1a22','#fda4af']},
+  {id:21,handle:'@routinewithme',followers:'18K',fN:18000,eng:'8.1%',platform:'TikTok',tier:'Micro',niche:'Skincare Routine',score:81,col:['#1e1a2a','#c4b5fd']},
+  {id:22,handle:'@naturalglow.co',followers:'37K',fN:37000,eng:'5.7%',platform:'Instagram',tier:'Micro',niche:'Natural Beauty',score:78,col:['#1a2418','#a3e635']},
+  {id:23,handle:'@hydrationstation',followers:'9K',fN:9000,eng:'12.4%',platform:'TikTok',tier:'Nano',niche:'Hydration · Skincare',score:74,col:['#181e2a','#7dd3fc']},
+  {id:24,handle:'@makeupminutes',followers:'68K',fN:68000,eng:'3.6%',platform:'Instagram',tier:'Micro',niche:'Quick Makeup · Tutorials',score:67,col:['#28181a','#fca5a5']},
+  {id:25,handle:'@skintellectual',followers:'21K',fN:21000,eng:'7.9%',platform:'TikTok',tier:'Micro',niche:'Science-Based Skincare',score:86,col:['#1a2026','#38bdf8']},
+  {id:26,handle:'@dewydozen',followers:'14K',fN:14000,eng:'9.0%',platform:'Instagram',tier:'Micro',niche:'Dewy Skin · Routine',score:82,col:['#261a20','#f9a8d4']},
+  {id:27,handle:'@crueltyfreeglow',followers:'43K',fN:43000,eng:'4.4%',platform:'Instagram',tier:'Micro',niche:'Cruelty-Free · Clean Beauty',score:75,col:['#1a2420','#4ade80']},
+  {id:28,handle:'@actives.only',followers:'26K',fN:26000,eng:'6.3%',platform:'TikTok',tier:'Micro',niche:'Actives · AHA BHA',score:84,col:['#201e1a','#fbbf24']},
+  {id:29,handle:'@softlaunch.skin',followers:'7K',fN:7000,eng:'13.1%',platform:'TikTok',tier:'Nano',niche:'Skincare · Micro Influencer',score:70,col:['#1e1a26','#a78bfa']},
+  {id:30,handle:'@theretinolclub',followers:'33K',fN:33000,eng:'5.1%',platform:'Instagram',tier:'Micro',niche:'Anti-Aging · Retinol',score:79,col:['#261a1a','#fb923c']},
+];
+
+let POOL = new Set(); // creators selected for invite pool
+let INVITE_LIST = []; // {creator, status, batch, inviteTime}
+let OB_SENT = new Set();
+let currentOBCreator = null;
+
+// ═══════════════════════════
+// LOOP STATE
+// ═══════════════════════════
+let LOOP = {
+  running: false, paused: false, done: false,
+  currentBatch: 0, totalBatches: 0,
+  poolQueue: [], // ordered queue of creator ids not yet invited
+  timer: null,
+  stepState: 'idle' // 'inviting' | 'waiting' | 'evaluating' | 'done'
+};
+
+// ═══════════════════════════
+// API CALL — robust JSON extraction
+// ═══════════════════════════
+async function callClaude(prompt, maxTok=600) {
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTok,
+      messages:[{role:'user',content:prompt}]})
+  });
+  const d = await res.json();
+  return d.content?.map(b=>b.text||'').join('') || '';
+}
+
+// Robust JSON parse — finds first JSON array or object in any string
+function safeParseJSON(raw) {
+  // Try direct parse first
+  try { return JSON.parse(raw); } catch(e) {}
+  // Strip markdown fences
+  const stripped = raw.replace(/```json|```/gi,'').trim();
+  try { return JSON.parse(stripped); } catch(e) {}
+  // Find first [ or { and last ] or }
+  const arrMatch = stripped.match(/(\[[\s\S]*\])/);
+  if(arrMatch) { try { return JSON.parse(arrMatch[1]); } catch(e) {} }
+  const objMatch = stripped.match(/(\{[\s\S]*\})/);
+  if(objMatch) { try { return JSON.parse(objMatch[1]); } catch(e) {} }
+  return null;
+}
+
+// ═══════════════════════════
+// STAGE 1
+// ═══════════════════════════
+function calcBudget() {
+  const b = parseFloat(document.getElementById('c-budget').value)||0;
+  const n = parseInt(document.getElementById('c-needed').value)||1;
+  C.budget=b; C.needed=n;
+  C.icb=Math.round(b*0.18);
+  C.minP=C.icb?Math.round(C.icb/n*0.75):0;
+  C.maxP=C.icb?Math.round(C.icb/n*1.15):0;
+  document.getElementById('c-icb').value = C.icb?'$'+C.icb.toLocaleString():'';
+  document.getElementById('c-min').value = C.minP?'$'+C.minP.toLocaleString():'';
+  document.getElementById('c-max').value = C.maxP?'$'+C.maxP.toLocaleString():'';
+  if(b&&n) {
+    document.getElementById('budget-display').innerHTML=
+      `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--b1)"><span style="color:var(--muted)">CPCC</span><span style="font-family:var(--mono)">$${b.toLocaleString()}</span></div>
+       <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--b1)"><span style="color:var(--muted)">Internal creator budget (18%)</span><span style="font-family:var(--mono);color:var(--grn)">$${C.icb.toLocaleString()}</span></div>
+       <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0"><span style="color:var(--muted)">Payout / creator</span><span style="font-family:var(--mono)">$${C.minP}–$${C.maxP}</span></div>`;
+  }
+  validateS1();
+}
+
+async function detectSQ() {
+  const targeting = document.getElementById('c-targeting').value;
+  const product = document.getElementById('c-product').value;
+  if(!targeting&&!product){ toast('Enter targeting or product first','amb'); return; }
+  document.getElementById('sq-lbl').innerHTML='<span class="spin"></span>';
+  document.getElementById('btn-sq').disabled=true;
+  try {
+    const res = await callClaude(`For a creator campaign: targeting="${targeting}", product="${product}". Suggest ONE smart qualifying question. Return ONLY JSON: {"question":"...","required_answer":"Yes"}`, 150);
+    const parsed = safeParseJSON(res);
+    if(parsed&&parsed.question) {
+      document.getElementById('sq-display').innerHTML=`<div style="background:var(--s2);border-radius:var(--r);padding:8px 10px;font-size:12px;margin-bottom:6px">"${parsed.question}"<div style="font-size:10px;color:var(--acc2);margin-top:2px">Required: ${parsed.required_answer}</div></div>`;
+      toast('Smart question detected','grn');
+    } else throw new Error('no parse');
+  } catch(e) {
+    document.getElementById('sq-display').innerHTML=`<div style="background:var(--s2);border-radius:var(--r);padding:8px 10px;font-size:12px">"Do you regularly create content in this niche?"<div style="font-size:10px;color:var(--acc2);margin-top:2px">Required: Yes</div></div>`;
+    toast('Used fallback smart question','amb');
+  }
+  document.getElementById('sq-lbl').textContent='✦ Re-detect';
+  document.getElementById('btn-sq').disabled=false;
+}
+
+function updateChip() {
+  C.name=document.getElementById('c-name').value;
+  C.brand=document.getElementById('c-brand').value;
+  document.getElementById('chip-name').textContent=C.name||'New Campaign';
+  const parts=[];
+  if(C.brand) parts.push(C.brand);
+  if(C.budget) parts.push('$'+C.budget.toLocaleString());
+  if(C.needed) parts.push(C.needed+' creators');
+  document.getElementById('chip-meta').textContent=parts.join(' · ');
+}
+
+function validateS1() {
+  C.name=document.getElementById('c-name').value;
+  C.brand=document.getElementById('c-brand').value;
+  C.targeting=document.getElementById('c-targeting').value;
+  C.submit=document.getElementById('c-submit').value;
+  C.golive=document.getElementById('c-golive').value;
+  const issues=[];
+  if(!C.name) issues.push('name');
+  if(!C.brand) issues.push('brand');
+  if(!C.budget) issues.push('budget');
+  if(!C.needed) issues.push('creator count');
+  if(!C.submit) issues.push('submit deadline');
+  if(!C.golive) issues.push('go-live date');
+  const extVal=document.getElementById('c-ext')?.value||'0';
+  const extBadge=document.getElementById('ext-badge');
+  if(extBadge){ extBadge.textContent=extVal==='0'?'✓ 0':'⚠ '+extVal; extBadge.className='badge '+(extVal==='0'?'b-grn':'b-amb'); }
+  const ok=issues.length===0;
+  document.getElementById('s1-next').disabled=!ok;
+  document.getElementById('s1-val').textContent=ok?'':'Missing: '+issues.join(', ');
+  renderQA();
+}
+
+function renderQA() {
+  const items=[
+    {l:'Campaign name',ok:!!document.getElementById('c-name').value},
+    {l:'Brand',ok:!!document.getElementById('c-brand').value},
+    {l:'Budget entered',ok:!!document.getElementById('c-budget').value},
+    {l:'Creator target set',ok:!!document.getElementById('c-needed').value},
+    {l:'Submit deadline',ok:!!document.getElementById('c-submit').value},
+    {l:'Go-live date',ok:!!document.getElementById('c-golive').value},
+    {l:'Targeting / niche',ok:!!document.getElementById('c-targeting').value},
+    {l:'Max extension days = 0',ok:(document.getElementById('c-ext')?.value||'0')==='0'},
+  ];
+  const allOk=items.every(i=>i.ok);
+  document.getElementById('qa-badge').textContent=allOk?'✓ Ready':'Incomplete';
+  document.getElementById('qa-badge').className='badge '+(allOk?'b-grn':'b-amb');
+  document.getElementById('qa-list').innerHTML=items.map(i=>`<div class="ck-item"><div class="ck-icon ${i.ok?'ck-pass':'ck-fail'}">${i.ok?'✓':'!'}</div><div style="font-size:12.5px">${i.l}</div></div>`).join('');
+}
+
+// ═══════════════════════════
+// STAGE 2 — CREATOR POOL
+// ═══════════════════════════
+function populateS2() {
+  C.batchSize=parseInt(document.getElementById('c-batch').value)||10;
+  C.waitSec=parseInt(document.getElementById('c-wait').value)||5;
+  document.getElementById('s2-needed').textContent=C.needed;
+  document.getElementById('s2-batch').textContent=C.batchSize;
+  document.getElementById('s2-payout').textContent=C.minP?`$${C.minP}–$${C.maxP}`:'—';
+  document.getElementById('s2-targeting').textContent=C.targeting||'—';
+  renderPool();
+}
+
+async function runAIScore() {
+  const btn=document.getElementById('btn-score');
+  document.getElementById('score-lbl').innerHTML='<span class="spin"></span> Scoring…';
+  btn.disabled=true;
+  try {
+    const prompt=`Score these creators 0-100 for a campaign targeting: "${C.targeting||'beauty/lifestyle'}", product: "${C.product||'beauty product'}".
+Return ONLY a valid JSON array with exactly this structure — no explanation, no markdown, just the array:
+[{"id":1,"score":94},{"id":2,"score":91},{"id":3,"score":88},{"id":4,"score":82},{"id":5,"score":79},{"id":6,"score":74},{"id":7,"score":71},{"id":8,"score":68},{"id":9,"score":62},{"id":10,"score":77},{"id":11,"score":65},{"id":12,"score":58},{"id":13,"score":73},{"id":14,"score":69},{"id":15,"score":76}]
+Adjust scores based on targeting fit. Return the complete array for all 15 creators.`;
+    const res=await callClaude(prompt,500);
+    const parsed=safeParseJSON(res);
+    if(parsed&&Array.isArray(parsed)&&parsed.length>0) {
+      parsed.forEach(s=>{
+        const c=CREATORS.find(x=>x.id===s.id);
+        if(c&&typeof s.score==='number') c.score=Math.min(100,Math.max(0,Math.round(s.score)));
+      });
+      CREATORS.sort((a,b)=>b.score-a.score);
+      document.getElementById('score-banner').style.display='block';
+      document.getElementById('score-banner').textContent=`✦ AI scored ${CREATORS.length} creators against your targeting and re-ranked by match score.`;
+      toast('AI scoring complete','grn');
+    } else {
+      throw new Error('Invalid response structure');
+    }
+  } catch(e) {
+    // Silently use existing scores — no error toast
+    document.getElementById('score-banner').style.display='block';
+    document.getElementById('score-banner').textContent=`✦ Creators ranked by default match scores. Add targeting details for AI re-scoring.`;
+  }
+  document.getElementById('score-lbl').textContent='✦ Re-score';
+  btn.disabled=false;
+  renderPool();
+}
+
+function renderPool() {
+  const search=document.getElementById('c-search').value.toLowerCase();
+  const tier=document.getElementById('tier-f').value;
+  const filtered=CREATORS.filter(c=>{
+    if(search&&!c.handle.toLowerCase().includes(search)&&!c.niche.toLowerCase().includes(search)) return false;
+    if(tier&&c.tier!==tier) return false;
+    return true;
+  });
+  const sc=s=>s>=85?'var(--grn)':s>=70?'var(--amb)':'var(--muted)';
+  document.getElementById('creator-grid').innerHTML=filtered.map(c=>`
+    <div class="cc ${POOL.has(c.id)?'sel':''}" onclick="togglePool(${c.id})">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+        <div class="cc-av" style="background:${c.col[0]};color:${c.col[1]}">${c.handle.slice(1,3).toUpperCase()}</div>
+        <div><div style="font-weight:600;font-size:12.5px;padding-right:20px">${c.handle}</div><div style="font-size:10.5px;color:var(--muted)">${c.followers} · ${c.eng} · ${c.platform}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+        <span style="font-size:20px;font-weight:700;color:${sc(c.score)}">${c.score}</span>
+        <div style="flex:1"><div style="font-size:10px;color:var(--muted)">${c.tier} · ${c.niche}</div>
+        <div class="score-bar"><div class="score-fill" style="width:${c.score}%;background:${sc(c.score)}"></div></div></div>
+      </div>
+    </div>`).join('');
+  const n=POOL.size;
+  document.getElementById('pool-count-badge').textContent=n+' in pool';
+  document.getElementById('s2-launch').disabled=n===0;
+  document.getElementById('s2-val').textContent=n===0?'Add creators to pool first':'';
+  renderQueuePreview();
+  // Budget warning
+  const est=n*Math.round((C.minP+C.maxP)/2||200);
+  const over=C.icb&&est>C.icb;
+  document.getElementById('s2-warn-card').style.display=over?'block':'none';
+  document.getElementById('s2-warn-card').innerHTML=over?`<div class="warn-box" style="margin:0">⚠ Pool payout est. $${est.toLocaleString()} exceeds internal budget $${C.icb.toLocaleString()}. Reduce pool or adjust batch.</div>`:'';
+}
+
+function togglePool(id) { POOL.has(id)?POOL.delete(id):POOL.add(id); renderPool(); }
+
+function renderQueuePreview() {
+  const sorted=[...POOL].map(id=>CREATORS.find(c=>c.id===id)).filter(Boolean).sort((a,b)=>b.score-a.score);
+  document.getElementById('queue-total').textContent=sorted.length+' creators';
+  if(!sorted.length){ document.getElementById('queue-preview').innerHTML='<span style="color:var(--muted)">Select creators above to build your queue.</span>'; return; }
+  const batchSize=parseInt(document.getElementById('c-batch').value)||10;
+  let html='<div style="font-size:11.5px">';
+  let i=0; let batch=1;
+  while(i<sorted.length) {
+    const chunk=sorted.slice(i,i+batchSize);
+    html+=`<div style="margin-bottom:8px"><div style="font-size:10px;font-weight:600;color:var(--acc2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em">Batch ${batch} · ${chunk.length} invites</div>`;
+    html+=chunk.map(c=>`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px;background:var(--s2);border-radius:4px;padding:2px 7px;font-size:11px"><span style="color:${c.score>=85?'var(--grn)':c.score>=70?'var(--amb)':'var(--muted)'}">●</span>${c.handle}</span>`).join('');
+    html+='</div>'; i+=batchSize; batch++;
+  }
+  html+='</div>';
+  document.getElementById('queue-preview').innerHTML=html;
+}
+
+function addCreator() {
+  const h=document.getElementById('mc-h').value.trim();
+  if(!h){ toast('Enter a handle','amb'); return; }
+  const fN=parseInt(document.getElementById('mc-f').value)||0;
+  const tier=fN>=100000?'Mid':fN>=10000?'Micro':'Nano';
+  const newC={id:Date.now(),handle:h.startsWith('@')?h:'@'+h,followers:fN?Math.round(fN/1000)+'K':'?K',fN,eng:'?%',platform:document.getElementById('mc-p').value,tier,niche:document.getElementById('mc-n').value||'Unknown',score:50,col:['#252535','#9090d0']};
+  CREATORS.push(newC);
+  closeModal('m-add-creator');
+  toast(newC.handle+' added','grn');
+  renderPool();
+}
+
+// ═══════════════════════════
+// LOOP ENGINE
+// ═══════════════════════════
+function launchLoop() {
+  C.batchSize=parseInt(document.getElementById('c-batch').value)||10;
+  C.waitSec=parseInt(document.getElementById('c-wait').value)||5;
+
+  // Build ordered pool queue (sorted by score desc)
+  LOOP.poolQueue=[...POOL].map(id=>CREATORS.find(c=>c.id===id)).filter(Boolean).sort((a,b)=>b.score-a.score).map(c=>c.id);
+  LOOP.running=true; LOOP.paused=false; LOOP.done=false;
+  LOOP.currentBatch=0; LOOP.stepState='idle';
+  INVITE_LIST=[];
+
+  navStage(3);
+  updateDashboard();
+  addLog('Campaign launched — starting automated invite loop','acc');
+  addLog(`Pool: ${LOOP.poolQueue.length} creators | Target: ${C.needed} opt-ins | Batch size: ${C.batchSize}`,'muted');
+  runNextBatch();
+}
+
+async function runNextBatch() {
+  if(LOOP.paused||LOOP.done) return;
+
+  // Check if target met
+  const optins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  if(optins>=C.needed) {
+    targetMet(); return;
+  }
+
+  // Check if pool exhausted
+  const remaining=LOOP.poolQueue.filter(id=>!INVITE_LIST.find(i=>i.creator.id===id));
+  if(remaining.length===0) {
+    LOOP.done=true; LOOP.running=false;
+    addLog('⚠ Pool exhausted — all creators invited. Add more to continue.','amb');
+    setLoopStatus('Pool exhausted','waiting');
+    setNextAction('Add more creators to the pool to continue the loop.','amb');
+    return;
+  }
+
+  LOOP.currentBatch++;
+  LOOP.stepState='inviting';
+  const batch=remaining.slice(0,C.batchSize);
+  addLog(`→ Sending Batch ${LOOP.currentBatch}: ${batch.length} invites`,'acc');
+  setLoopStatus(`Sending Batch ${LOOP.currentBatch}…`,'running');
+  document.getElementById('loop-batch-badge').textContent=`Batch ${LOOP.currentBatch}`;
+
+  // Add to invite list
+  batch.forEach(id=>{
+    const c=CREATORS.find(x=>x.id===id);
+    INVITE_LIST.push({creator:c, status:'pending', batch:LOOP.currentBatch, inviteTime:new Date()});
+    addLog(`  ✉ Invited ${c.handle} (score: ${c.score})`, 'muted');
+  });
+
+  updateDashboard();
+  renderBatchHistory();
+  renderTable();
+  renderLoopSteps();
+
+  // Wait phase
+  LOOP.stepState='waiting';
+  const waitLabel=formatWait(C.waitSec);
+  setLoopStatus(`Waiting for responses…`,'waiting');
+  setNextAction(`Evaluating opt-ins in ${waitLabel}. Opt-ins below target → auto-send next batch.`,'acc');
+  addLog(`⏳ Waiting ${waitLabel} before evaluating…`,'amb');
+
+  LOOP.timer=setTimeout(()=>{
+    if(LOOP.paused||LOOP.done) return;
+    evaluateAndDecide();
+  }, C.waitSec*1000);
+}
+
+function evaluateAndDecide() {
+  LOOP.stepState='evaluating';
+  const optins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  const pending=INVITE_LIST.filter(i=>i.status==='pending').length;
+  const needed=C.needed;
+  addLog(`↻ Evaluating: ${optins} opted in / ${needed} needed | ${pending} still pending`,'acc');
+  setLoopStatus('Evaluating opt-in rate…','running');
+
+  setTimeout(()=>{
+    const currentOptins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+    if(currentOptins>=needed) {
+      targetMet(); return;
+    }
+    const remaining=LOOP.poolQueue.filter(id=>!INVITE_LIST.find(i=>i.creator.id===id));
+    if(remaining.length===0) {
+      LOOP.done=true; LOOP.running=false;
+      addLog('⚠ Pool exhausted — no more creators to invite.','amb');
+      setLoopStatus('Pool exhausted','waiting');
+      document.getElementById('s3-next').disabled=currentOptins===0;
+      return;
+    }
+    addLog(`✦ Opt-ins below target (${currentOptins}/${needed}) → sending next batch…`,'amb');
+    setNextAction(`Opt-ins below target → sending Batch ${LOOP.currentBatch+1} now…`,'amb');
+    setTimeout(()=>runNextBatch(), 800);
+  }, 600);
+}
+
+function targetMet() {
+  LOOP.done=true; LOOP.running=false;
+  clearTimeout(LOOP.timer);
+  const optins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  addLog(`🎉 Target reached! ${optins} creators opted in.`,'grn');
+  setLoopStatus('Target reached — loop complete','done');
+  setNextAction('Submit opted-in creators for brand approval →','grn');
+  document.getElementById('loop-pill').innerHTML='✓ Complete';
+  document.getElementById('loop-pill').style.background='var(--grn-bg)';
+  document.getElementById('loop-pill').style.color='var(--grn)';
+  document.getElementById('loop-pill').style.borderColor='var(--grn-bd)';
+  document.getElementById('btn-pause').disabled=true;
+  document.getElementById('s3-next').disabled=false;
+  renderLoopSteps();
+  toast('🎉 Target reached! Proceed to brand approval.','grn');
+}
+
+function togglePause() {
+  if(LOOP.done) return;
+  LOOP.paused=!LOOP.paused;
+  if(LOOP.paused) {
+    clearTimeout(LOOP.timer);
+    setLoopStatus('Loop paused','paused');
+    document.getElementById('btn-pause').textContent='▶ Resume';
+    document.getElementById('loop-pill').innerHTML='⏸ Paused';
+    addLog('⏸ Loop paused by user','amb');
+    setNextAction('Loop paused. Click Resume to continue.','amb');
+  } else {
+    document.getElementById('btn-pause').textContent='⏸ Pause';
+    document.getElementById('loop-pill').innerHTML='<span class="spin" style="border-top-color:var(--acc2)"></span>&nbsp;Running';
+    addLog('▶ Loop resumed','acc');
+    setLoopStatus('Automation running','running');
+    runNextBatch();
+  }
+}
+
+function simOptIn() {
+  const pending=INVITE_LIST.filter(i=>i.status==='pending');
+  if(!pending.length){ toast('No pending creators','amb'); return; }
+  const pick=pending[Math.floor(Math.random()*pending.length)];
+  pick.status=Math.random()>0.25?'accepted':'declined';
+  const label=pick.status==='accepted'?'accepted':'declined';
+  addLog(`${pick.creator.handle} ${label}`,'grn');
+  updateDashboard();
+  renderTable();
+  renderBatchHistory();
+  const optins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  if(optins>=C.needed&&!LOOP.done) targetMet();
+}
+
+// ═══════════════════════════
+// DASHBOARD RENDERS
+// ═══════════════════════════
+function updateDashboard() {
+  const total=INVITE_LIST.length;
+  const acc=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  const pend=INVITE_LIST.filter(i=>i.status==='pending').length;
+  const dec=INVITE_LIST.filter(i=>i.status==='declined').length;
+  const needed=C.needed;
+  document.getElementById('d-camp-name').textContent=C.name||'Campaign';
+  document.getElementById('d-needed').textContent=needed;
+  document.getElementById('d-needed2').textContent=needed;
+  document.getElementById('d-opted').textContent=acc;
+  document.getElementById('d-invited').textContent=total;
+  document.getElementById('d-accepted').textContent=acc;
+  document.getElementById('d-pending').textContent=pend;
+  document.getElementById('d-declined').textContent=dec;
+  const pct=needed?Math.min(100,Math.round(acc/needed*100)):0;
+  document.getElementById('d-prog-fill').style.width=pct+'%';
+  document.getElementById('pm-mid').textContent=Math.round(needed/2);
+  document.getElementById('pm-end').textContent=needed;
+  document.getElementById('s3-next').disabled=acc===0&&LOOP.running;
+  document.getElementById('loop-config-display').innerHTML=
+    `<div style="line-height:2;color:var(--muted)">Target: <strong style="color:var(--tx)">${needed} opt-ins</strong><br>
+    Batch size: <strong style="color:var(--tx)">${C.batchSize}</strong><br>
+    Wait between batches: <strong style="color:var(--tx)">${formatWait(C.waitSec)}</strong><br>
+    Batches sent: <strong style="color:var(--acc2)">${LOOP.currentBatch}</strong><br>
+    Pool remaining: <strong style="color:var(--tx)">${LOOP.poolQueue.filter(id=>!INVITE_LIST.find(i=>i.creator.id===id)).length}</strong></div>`;
+}
+
+function renderLoopSteps() {
+  const optins=INVITE_LIST.filter(i=>i.status==='accepted').length;
+  const steps=[
+    {icon:'✉',title:`Batch ${LOOP.currentBatch} sent`,sub:`${Math.min(C.batchSize,LOOP.poolQueue.length)} invites dispatched`,state:LOOP.currentBatch>0?'done':'idle'},
+    {icon:'⏳',title:'Waiting for responses',sub:`${formatWait(C.waitSec)} timer`,state:LOOP.stepState==='waiting'?'active':LOOP.stepState==='evaluating'||LOOP.done?'done':'idle'},
+    {icon:'↻',title:'Evaluating opt-in rate',sub:`${optins}/${C.needed} needed`,state:LOOP.stepState==='evaluating'?'active':LOOP.done?'done':'idle'},
+    {icon:optins>=C.needed?'✓':'→',title:optins>=C.needed?'Target reached — loop complete':`Opt-ins below target → send Batch ${LOOP.currentBatch+1}`,sub:optins>=C.needed?'Proceed to brand approval':'Loop continues automatically',state:LOOP.done?'done':LOOP.stepState==='evaluating'?'active':'idle'},
+  ];
+  document.getElementById('loop-steps').innerHTML=steps.map(s=>`
+    <div class="loop-step">
+      <div class="step-icon ${s.state==='done'?'si-done':s.state==='active'?'si-active':'si-idle'}">${s.state==='done'?'✓':s.state==='active'?'<span class="spin" style="width:10px;height:10px;border-top-color:var(--acc2)"></span>':s.icon}</div>
+      <div class="step-body"><div class="sb-title">${s.title}</div><div class="sb-sub">${s.sub}</div></div>
+    </div>`).join('');
+}
+
+function renderBatchHistory() {
+  const batches={};
+  INVITE_LIST.forEach(i=>{ if(!batches[i.batch]) batches[i.batch]={total:0,acc:0,pend:0,dec:0}; batches[i.batch].total++; batches[i.batch][i.status==='accepted'?'acc':i.status==='declined'?'dec':'pend']++; });
+  const bkeys=Object.keys(batches).sort((a,b)=>b-a);
+  document.getElementById('batch-count-badge').textContent=bkeys.length+' batch'+(bkeys.length!==1?'es':'');
+  document.getElementById('batch-history').innerHTML=bkeys.map(k=>{
+    const b=batches[k]; const pct=Math.round(b.acc/b.total*100);
+    return `<div class="batch-card ${k==LOOP.currentBatch&&LOOP.running?'active-batch':''}">
+      <div class="batch-header">
+        <div class="batch-title">Batch ${k} ${k==LOOP.currentBatch&&LOOP.running?'<span class="badge b-acc" style="font-size:9px">current</span>':''}</div>
+        <span style="font-size:11.5px;color:var(--muted)">${b.total} sent · <span style="color:var(--grn)">${b.acc} opted in</span> · <span style="color:var(--amb)">${b.pend} pending</span> · <span style="color:var(--red)">${b.dec} declined</span></span>
+      </div>
+      <div class="batch-prog"><div class="batch-fill" style="width:${pct}%;background:${pct>=50?'var(--grn)':'var(--amb)'}"></div></div>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted)">No batches sent yet.</div>';
+}
+
+function renderTable() {
+  const filter=document.getElementById('tbl-filter').value;
+  const list=filter?INVITE_LIST.filter(i=>i.status===filter):INVITE_LIST;
+  const sb={pending:'b-amb',accepted:'b-grn',declined:'b-red'};
+  document.getElementById('invite-tbody').innerHTML=list.map((inv,i)=>{
+    const idx=INVITE_LIST.indexOf(inv);
+    return `<tr>
+      <td><div style="font-weight:500">${inv.creator.handle}</div><div style="color:var(--muted);font-size:11px">${inv.creator.niche}</div></td>
+      <td style="font-family:var(--mono);font-size:11px">#${inv.batch}</td>
+      <td style="font-weight:600;color:${inv.creator.score>=85?'var(--grn)':inv.creator.score>=70?'var(--amb)':'var(--muted)'}">${inv.creator.score}</td>
+      <td style="font-size:11px;color:var(--muted)">${inv.inviteTime.toLocaleTimeString()}</td>
+      <td><span class="badge ${sb[inv.status]}">${inv.status.charAt(0).toUpperCase()+inv.status.slice(1)}</span></td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-xs btn-ghost" onclick="setInvStatus(${idx},'accepted')">✓</button>
+        <button class="btn btn-xs btn-danger" onclick="setInvStatus(${idx},'declined')">✗</button>
+        <button class="btn btn-xs btn-ghost" onclick="setInvStatus(${idx},'pending')">↺</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function setInvStatus(i, status) {
+  INVITE_LIST[i].status=status;
+  const optins=INVITE_LIST.filter(x=>x.status==='accepted').length;
+  if(optins>=C.needed&&!LOOP.done) targetMet();
+  updateDashboard(); renderTable(); renderBatchHistory();
+  addLog(`${INVITE_LIST[i].creator.handle} manually set to ${status}`,'muted');
+}
+
+function setLoopStatus(text, state) {
+  const dot=document.getElementById('loop-dot');
+  dot.className='loop-dot '+state;
+  document.getElementById('loop-status-text').textContent=text;
+}
+
+function setNextAction(text, type='') {
+  const colors={grn:'var(--grn)',amb:'var(--amb)',acc:'var(--acc2)',muted:'var(--muted)'};
+  document.getElementById('next-action-body').innerHTML=`<span style="color:${colors[type]||'var(--muted)'}">${text}</span>`;
+}
+
+function addLog(msg, type='muted') {
+  const box=document.getElementById('activity-log');
+  const time=new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const line=document.createElement('div');
+  line.className='log-line';
+  line.innerHTML=`<span class="log-ts">${time}</span><span class="log-${type}">${msg}</span>`;
+  box.appendChild(line);
+  box.scrollTop=box.scrollHeight;
+}
+
+function formatWait(s) {
+  if(s<60) return s+'s';
+  if(s<3600) return Math.round(s/60)+'m';
+  return Math.round(s/3600)+'h';
+}
+
+// ═══════════════════════════
+// STAGE 4 — BRAND APPROVAL
+// ═══════════════════════════
+function renderS4() {
+  const accepted=INVITE_LIST.filter(i=>i.status==='accepted');
+  accepted.forEach(i=>{ if(!('brandApproved' in i)) i.brandApproved=false; if(!('brandDeclined' in i)) i.brandDeclined=false; });
+  const approved=INVITE_LIST.filter(i=>i.brandApproved).length;
+  const pending=accepted.filter(i=>!i.brandApproved&&!i.brandDeclined).length;
+  const target=C.needed;
+  document.getElementById('s4-pending').textContent=pending;
+  document.getElementById('s4-approved').textContent=approved;
+  document.getElementById('s4-target').textContent=target;
+  document.getElementById('s4-cap-num').textContent=target;
+  const pct=target?Math.min(100,Math.round(approved/target*100)):0;
+  document.getElementById('s4-prog').style.width=pct+'%';
+  document.getElementById('s4-cap-banner').style.display=approved>=target?'block':'none';
+  document.getElementById('s4-next').disabled=approved===0;
+  document.getElementById('s4-val').textContent=approved===0?'At least 1 approval required':'';
+  document.getElementById('s4-list').innerHTML=accepted.map((inv,i)=>{
+    const idx=INVITE_LIST.indexOf(inv);
+    const cls=inv.brandApproved?'approved':inv.brandDeclined?'declined':'';
+    return `<div style="background:var(--s1);border:1px solid ${inv.brandApproved?'var(--grn-bd)':inv.brandDeclined?'var(--red-bd)':'var(--b1)'};border-radius:var(--rl);padding:12px;margin-bottom:9px;display:flex;align-items:center;gap:12px;${inv.brandDeclined?'opacity:.5':''}">
+      <div class="cc-av" style="background:${inv.creator.col[0]};color:${inv.creator.col[1]};width:34px;height:34px">${inv.creator.handle.slice(1,3).toUpperCase()}</div>
+      <div style="flex:1"><div style="font-weight:600">${inv.creator.handle}</div><div style="color:var(--muted);font-size:11.5px">${inv.creator.followers} · ${inv.creator.niche} · Batch #${inv.batch}</div></div>
+      <div style="font-size:12px;color:var(--muted)">Score: <strong style="color:var(--tx)">${inv.creator.score}</strong></div>
+      ${inv.brandApproved?'<span class="badge b-grn">✓ Approved</span>':inv.brandDeclined?'<span class="badge b-red">Declined</span>':
+        `<div style="display:flex;gap:6px">
+          <button class="btn btn-grn btn-sm" onclick="brandDecide(${idx},'approve')" ${approved>=target?'disabled':''}>Approve</button>
+          <button class="btn btn-danger btn-sm" onclick="brandDecide(${idx},'decline')">Decline</button>
+        </div>`}
+    </div>`;
+  }).join('');
+}
+
+function brandDecide(i, action) {
+  const approved=INVITE_LIST.filter(x=>x.brandApproved).length;
+  if(action==='approve'&&approved>=C.needed){ toast('Budget cap reached','amb'); return; }
+  INVITE_LIST[i].brandApproved=action==='approve';
+  INVITE_LIST[i].brandDeclined=action==='decline';
+  renderS4();
+  toast(INVITE_LIST[i].creator.handle+(action==='approve'?' approved':'declined by brand'),action==='approve'?'grn':'amb');
+}
+
+function simApproval() {
+  const pending=INVITE_LIST.filter(i=>i.status==='accepted'&&!i.brandApproved&&!i.brandDeclined);
+  const approved=INVITE_LIST.filter(i=>i.brandApproved).length;
+  if(!pending.length){ toast('No pending creators','amb'); return; }
+  if(approved>=C.needed){ toast('Budget cap reached','amb'); return; }
+  brandDecide(INVITE_LIST.indexOf(pending[0]),'approve');
+}
+
+// ═══════════════════════════
+// STAGE 5 — ONBOARD
+// ═══════════════════════════
+function renderS5() {
+  const approved=INVITE_LIST.filter(i=>i.brandApproved);
+  const total=approved.length; const sent=OB_SENT.size;
+  document.getElementById('s5-list').innerHTML=approved.map((inv)=>{
+    const idx=INVITE_LIST.indexOf(inv);
+    const s=OB_SENT.has(idx);
+    return `<div style="background:var(--s1);border:1px solid ${s?'var(--grn-bd)':'var(--b1)'};border-radius:var(--rl);padding:12px;margin-bottom:9px;${s?'opacity:.75':''}">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="cc-av" style="background:${inv.creator.col[0]};color:${inv.creator.col[1]};width:32px;height:32px">${inv.creator.handle.slice(1,3).toUpperCase()}</div>
+        <div style="flex:1"><div style="font-weight:600">${inv.creator.handle}</div><div style="color:var(--muted);font-size:11.5px">${inv.creator.niche} · ${inv.creator.followers}</div></div>
+        ${s?'<span class="badge b-grn">✓ Email sent</span>':`<button class="btn btn-ghost btn-sm" onclick="previewOB(${idx})">Preview & send</button>`}
+      </div>
+      ${s?`<div style="margin-top:6px;font-size:11px;color:var(--muted)">CC: nancy@socialnative.com + platform-generated creator email ✓</div>`:''}
+    </div>`;
+  }).join('');
+  document.getElementById('s5-checklist').innerHTML=[
+    {l:`Welcome emails sent (${sent}/${total})`,ok:sent===total&&total>0},
+    {l:'CC: nancy@socialnative.com',ok:sent>0},
+    {l:'CC: Platform-generated creator email',ok:sent>0},
+    {l:'Submit deadline communicated',ok:!!C.submit},
+    {l:'Go-live date communicated',ok:!!C.golive},
+  ].map(i=>`<div class="ck-item"><div class="ck-icon ${i.ok?'ck-pass':'ck-fail'}">${i.ok?'✓':'!'}</div><div style="font-size:12.5px">${i.l}</div></div>`).join('');
+  document.getElementById('s5-complete').disabled=sent<total||total===0;
+  document.getElementById('s5-success').style.display=sent===total&&total>0?'block':'none';
+}
+
+async function previewOB(idx) {
+  currentOBCreator=idx;
+  const c=INVITE_LIST[idx].creator;
+  document.getElementById('ob-title').textContent='Welcome email — '+c.handle;
+  document.getElementById('ob-subj').textContent=C.name||'Campaign';
+  document.getElementById('ob-body').textContent='Generating with AI…';
+  openModal('m-ob-email');
+  try {
+    const res=await callClaude(`Write a personalized welcome email from Grace at Social Native to creator ${c.handle} approved for "${C.name||'campaign'}" by ${C.brand||'brand'}. Submit by ${C.submit||'TBD'}. Go live ${C.golive||'TBD'}. Payout $${C.minP||'TBD'}–$${C.maxP||'TBD'} via PayPal. Mention CC to nancy@socialnative.com and platform-generated creator email. 3 paragraphs. Plain text, warm, professional.`,350);
+    document.getElementById('ob-body').textContent=res.trim();
+  } catch(e) {
+    document.getElementById('ob-body').textContent=`Hi ${c.handle}!\n\nGreat news — you've been approved for ${C.name||'the campaign'} by ${C.brand||'Brand'}!\n\nSubmit by ${C.submit||'TBD'}, go live ${C.golive||'TBD'}. Payout $${C.minP||'TBD'}–$${C.maxP||'TBD'} via PayPal.\n\nBest,\nGrace\nSocial Native\n\n(CC: nancy@socialnative.com + platform-generated creator email)`;
+  }
+}
+
+async function regenOB() {
+  if(currentOBCreator===null) return;
+  document.getElementById('ob-regen-lbl').innerHTML='<span class="spin"></span>';
+  document.getElementById('ob-regen').disabled=true;
+  await previewOB(currentOBCreator);
+  document.getElementById('ob-regen-lbl').textContent='✦ Regenerate';
+  document.getElementById('ob-regen').disabled=false;
+}
+
+function sendOB() {
+  if(currentOBCreator===null) return;
+  OB_SENT.add(currentOBCreator);
+  toast('Email sent to '+INVITE_LIST[currentOBCreator].creator.handle,'grn');
+  closeModal('m-ob-email');
+  renderS5();
+}
+
+function sendAllOB() {
+  INVITE_LIST.filter(i=>i.brandApproved).forEach(inv=>OB_SENT.add(INVITE_LIST.indexOf(inv)));
+  toast('All welcome emails sent','grn');
+  renderS5();
+}
+
+function completeCampaign() {
+  toast('🎉 Campaign live — moving to Content Review!','grn');
+  const btn=document.getElementById('s5-complete');
+  btn.textContent='✓ Campaign live'; btn.style.background='var(--grn)'; btn.style.color='#0b0d12';
+}
+
+// ═══════════════════════════
+// NAVIGATION
+// ═══════════════════════════
+function navStage(n) {
+  if(n===2&&document.getElementById('s1-next').disabled){ toast('Complete campaign setup first','amb'); return; }
+  if(n===3&&POOL.size===0&&!LOOP.running){ toast('Build your creator pool first','amb'); return; }
+  if(n===4&&!INVITE_LIST.some(i=>i.status==='accepted')){ toast('Need at least one opt-in first','amb'); return; }
+  if(n===5&&!INVITE_LIST.some(i=>i.brandApproved)){ toast('Need at least one brand approval first','amb'); return; }
+
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  document.querySelectorAll('.stab').forEach(t=>{
+    const s=parseInt(t.id.replace('tab-',''));
+    t.classList.remove('active','done');
+    if(s<n) t.classList.add('done');
+    else if(s===n) t.classList.add('active');
+  });
+  if(n===2) populateS2();
+  if(n===3){ updateDashboard(); renderTable(); renderBatchHistory(); renderLoopSteps(); }
+  if(n===4) renderS4();
+  if(n===5) renderS5();
+}
+
+function applySettings() {
+  const n=document.getElementById('ms-name').value;
+  const b=document.getElementById('ms-brand').value;
+  const budget=parseFloat(document.getElementById('ms-budget').value)||0;
+  const needed=parseInt(document.getElementById('ms-needed').value)||8;
+  if(n) { document.getElementById('c-name').value=n; C.name=n; }
+  if(b) { document.getElementById('c-brand').value=b; C.brand=b; }
+  if(budget) { document.getElementById('c-budget').value=budget; C.budget=budget; }
+  if(needed) { document.getElementById('c-needed').value=needed; C.needed=needed; }
+  calcBudget(); updateChip(); closeModal('m-settings');
+  toast('Settings saved','grn');
+}
+
+// ═══════════════════════════
+// MODAL / TOAST
+// ═══════════════════════════
+function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
+
+function toast(msg, type='') {
+  const w=document.getElementById('toast-wrap');
+  const t=document.createElement('div');
+  t.className=`toast${type?` t-${type}`:''}`;
+  t.innerHTML=`<span>${{grn:'✓',amb:'⚠',red:'✕',acc:'✦'}[type]||'ℹ'}</span><span>${msg}</span>`;
+  w.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+// ═══════════════════════════
+// INIT
+// ═══════════════════════════
+const today=new Date();
+const fmt=d=>d.toISOString().split('T')[0];
+document.getElementById('c-submit').value=fmt(new Date(today.getTime()+14*86400000));
+document.getElementById('c-golive').value=fmt(new Date(today.getTime()+17*86400000));
+renderQA();
+validateS1();
+</script>
+</body>
+</html>
